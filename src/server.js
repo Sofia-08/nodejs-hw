@@ -1,45 +1,40 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import pinoHttp from 'pino-http';
-import 'dotenv/config';
+import createError from 'http-errors';
+import { connectMongoDB } from './db/connectMongoDB.js';
+import notesRouter from './routes/notesRoutes.js';
 
 const app = express();
-const port = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
-app.use(pinoHttp());
 app.use(cors());
 app.use(express.json());
 
-app.get('/notes', (req, res) => {
-  res.status(200).json({
-    message: 'Retrieved all notes',
-  });
+app.get('/', (req, res) => {
+  res.status(200).json({ message: 'Server is running' });
 });
 
-app.get('/notes/:noteId', (req, res) => {
-  const { noteId } = req.params;
+app.use('/notes', notesRouter);
 
-  res.status(200).json({
-    message: `Retrieved note with ID: ${noteId}`,
-  });
+app.use((req, res, next) => {
+  next(createError(404, 'Route not found'));
 });
 
-app.get('/test-error', () => {
-  throw new Error('Simulated server error');
-});
-
-app.use((req, res) => {
-  res.status(404).json({
-    message: 'Route not found',
-  });
-});
-
-app.use((err, req, res, _next) => {
-  res.status(500).json({
+app.use((err, req, res, next) => {
+  const status = err.status || err.statusCode || 500;
+  res.status(status).json({
+    status,
     message: err.message || 'Internal Server Error',
   });
 });
 
-app.listen(port, () => {
-  console.log(`Server is running on port ${port}`);
-});
+const startServer = async () => {
+  await connectMongoDB();
+
+  app.listen(PORT, () => {
+    console.log(`Server is running on port ${PORT}`);
+  });
+};
+
+startServer();
