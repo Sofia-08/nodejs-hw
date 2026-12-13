@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import createError from 'http-errors';
+import createHttpError from 'http-errors';
 import { Note } from '../models/note.js';
 
 const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
@@ -10,7 +10,9 @@ export const getAllNotes = async (req, res, next) => {
     const perPage = Number(req.query.perPage) || 10;
     const { tag, search } = req.query;
 
-    const filter = {};
+    const filter = {
+      userId: req.user._id,
+    };
 
     if (tag) {
       filter.tag = tag;
@@ -49,13 +51,13 @@ export const getNoteById = async (req, res, next) => {
     const { noteId } = req.params;
 
     if (!isValidId(noteId)) {
-      throw createError(400, 'Invalid note id');
+      throw createHttpError(400, 'Invalid note id');
     }
 
-    const note = await Note.findById(noteId);
+    const note = await Note.findOne({ _id: noteId, userId: req.user._id });
 
     if (!note) {
-      throw createError(404, 'Note not found');
+      throw createHttpError(404, 'Note not found');
     }
 
     res.status(200).json(note);
@@ -66,7 +68,10 @@ export const getNoteById = async (req, res, next) => {
 
 export const createNote = async (req, res, next) => {
   try {
-    const note = await Note.create(req.body);
+    const note = await Note.create({
+      ...req.body,
+      userId: req.user._id,
+    });
     res.status(201).json(note);
   } catch (error) {
     next(error);
@@ -78,16 +83,20 @@ export const updateNote = async (req, res, next) => {
     const { noteId } = req.params;
 
     if (!isValidId(noteId)) {
-      throw createError(400, 'Invalid note id');
+      throw createHttpError(400, 'Invalid note id');
     }
 
-    const updatedNote = await Note.findByIdAndUpdate(noteId, req.body, {
-      returnDocument: 'after',
-      runValidators: true,
-    });
+    const updatedNote = await Note.findOneAndUpdate(
+      { _id: noteId, userId: req.user._id },
+      req.body,
+      {
+        returnDocument: 'after',
+        runValidators: true,
+      }
+    );
 
     if (!updatedNote) {
-      throw createError(404, 'Note not found');
+      throw createHttpError(404, 'Note not found');
     }
 
     res.status(200).json(updatedNote);
@@ -101,13 +110,16 @@ export const deleteNote = async (req, res, next) => {
     const { noteId } = req.params;
 
     if (!isValidId(noteId)) {
-      throw createError(400, 'Invalid note id');
+      throw createHttpError(400, 'Invalid note id');
     }
 
-    const deletedNote = await Note.findByIdAndDelete(noteId);
+    const deletedNote = await Note.findOneAndDelete({
+      _id: noteId,
+      userId: req.user._id,
+    });
 
     if (!deletedNote) {
-      throw createError(404, 'Note not found');
+      throw createHttpError(404, 'Note not found');
     }
 
     res.status(200).json(deletedNote);
