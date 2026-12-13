@@ -2,16 +2,43 @@ import mongoose from 'mongoose';
 import createError from 'http-errors';
 import { Note } from '../models/note.js';
 
-const ensureValidId = (noteId) => {
-  if (!mongoose.Types.ObjectId.isValid(noteId)) {
-    throw createError(400, 'Invalid note ID');
-  }
-};
+const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 
 export const getAllNotes = async (req, res, next) => {
   try {
-    const notes = await Note.find();
-    res.status(200).json(notes);
+    const page = Number(req.query.page) || 1;
+    const perPage = Number(req.query.perPage) || 10;
+    const { tag, search } = req.query;
+
+    const filter = {};
+
+    if (tag) {
+      filter.tag = tag;
+    }
+
+    if (search) {
+      filter.$or = [
+        { title: { $regex: search, $options: 'i' } },
+        { content: { $regex: search, $options: 'i' } },
+      ];
+    }
+
+    const skip = (page - 1) * perPage;
+
+    const [totalNotes, notes] = await Promise.all([
+      Note.countDocuments(filter),
+      Note.find(filter).skip(skip).limit(perPage),
+    ]);
+
+    const totalPages = Math.ceil(totalNotes / perPage);
+
+    res.status(200).json({
+      page,
+      perPage,
+      totalNotes,
+      totalPages,
+      notes,
+    });
   } catch (error) {
     next(error);
   }
@@ -20,9 +47,13 @@ export const getAllNotes = async (req, res, next) => {
 export const getNoteById = async (req, res, next) => {
   try {
     const { noteId } = req.params;
-    ensureValidId(noteId);
+
+    if (!isValidId(noteId)) {
+      throw createError(400, 'Invalid note id');
+    }
 
     const note = await Note.findById(noteId);
+
     if (!note) {
       throw createError(404, 'Note not found');
     }
@@ -45,10 +76,13 @@ export const createNote = async (req, res, next) => {
 export const updateNote = async (req, res, next) => {
   try {
     const { noteId } = req.params;
-    ensureValidId(noteId);
+
+    if (!isValidId(noteId)) {
+      throw createError(400, 'Invalid note id');
+    }
 
     const updatedNote = await Note.findByIdAndUpdate(noteId, req.body, {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     });
 
@@ -65,9 +99,13 @@ export const updateNote = async (req, res, next) => {
 export const deleteNote = async (req, res, next) => {
   try {
     const { noteId } = req.params;
-    ensureValidId(noteId);
+
+    if (!isValidId(noteId)) {
+      throw createError(400, 'Invalid note id');
+    }
 
     const deletedNote = await Note.findByIdAndDelete(noteId);
+
     if (!deletedNote) {
       throw createError(404, 'Note not found');
     }

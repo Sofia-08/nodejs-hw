@@ -1,4 +1,5 @@
 import { Schema, model } from 'mongoose';
+import { TAGS } from '../constants/tags.js';
 
 const noteSchema = new Schema(
   {
@@ -9,20 +10,20 @@ const noteSchema = new Schema(
     },
     content: {
       type: String,
-      required: true,
+      default: '',
       trim: true,
     },
     tag: {
       type: String,
-      required: false,
+      enum: TAGS,
       default: 'Todo',
-      trim: true,
     },
   },
   {
     timestamps: true,
-    versionKey: false,
   }
 );
+
+noteSchema.index({ tag: 1 });
 
 export const Note = model('Note', noteSchema);

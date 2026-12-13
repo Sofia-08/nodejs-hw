@@ -1,7 +1,13 @@
+import { HttpError } from 'http-errors';
+
 export const errorHandler = (err, req, res, _next) => {
-  const status = err.status || err.statusCode || 500;
-  res.status(status).json({
-    status,
+  if (err instanceof HttpError) {
+    return res.status(err.status).json({
+      message: err.message,
+    });
+  }
+
+  res.status(500).json({
     message: err.message || 'Internal Server Error',
   });
 };
