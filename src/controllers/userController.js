@@ -1,4 +1,5 @@
 import createHttpError from 'http-errors';
+import { User } from '../models/user.js';
 import { saveFileToCloudinary } from '../utils/saveFileToCloudinary.js';
 
 export const updateUserAvatar = async (req, res, next) => {
@@ -9,11 +10,14 @@ export const updateUserAvatar = async (req, res, next) => {
 
     const uploaded = await saveFileToCloudinary(req.file.buffer, req.user._id);
 
-    req.user.avatar = uploaded.secure_url;
-    await req.user.save();
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      { avatar: uploaded.secure_url },
+      { returnDocument: 'after' }
+    );
 
     res.status(200).json({
-      url: uploaded.secure_url,
+      url: updatedUser.avatar,
     });
   } catch (error) {
     next(error);
