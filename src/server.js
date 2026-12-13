@@ -1,13 +1,16 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import createError from 'http-errors';
 import { connectMongoDB } from './db/connectMongoDB.js';
+import { logger } from './middleware/logger.js';
+import { notFoundHandler } from './middleware/notFoundHandler.js';
+import { errorHandler } from './middleware/errorHandler.js';
 import notesRouter from './routes/notesRoutes.js';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
+app.use(logger);
 app.use(cors());
 app.use(express.json());
 
@@ -17,17 +20,8 @@ app.get('/', (req, res) => {
 
 app.use('/notes', notesRouter);
 
-app.use((req, res, next) => {
-  next(createError(404, 'Route not found'));
-});
-
-app.use((err, req, res, next) => {
-  const status = err.status || err.statusCode || 500;
-  res.status(status).json({
-    status,
-    message: err.message || 'Internal Server Error',
-  });
-});
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 const startServer = async () => {
   await connectMongoDB();
