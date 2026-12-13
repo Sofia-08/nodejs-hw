@@ -9,19 +9,16 @@ const noteSchema = new Schema(
     },
     content: {
       type: String,
-      required: true,
-      trim: true,
+      default: '',
     },
     tag: {
       type: String,
-      required: false,
+      enum: ['Todo', 'In progress', 'Done', 'Work', 'Personal'],
       default: 'Todo',
-      trim: true,
     },
   },
   {
     timestamps: true,
-    versionKey: false,
   }
 );
 

@@ -2,11 +2,7 @@ import mongoose from 'mongoose';
 import createError from 'http-errors';
 import { Note } from '../models/note.js';
 
-const ensureValidId = (noteId) => {
-  if (!mongoose.Types.ObjectId.isValid(noteId)) {
-    throw createError(400, 'Invalid note ID');
-  }
-};
+const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 
 export const getAllNotes = async (req, res, next) => {
   try {
@@ -20,9 +16,13 @@ export const getAllNotes = async (req, res, next) => {
 export const getNoteById = async (req, res, next) => {
   try {
     const { noteId } = req.params;
-    ensureValidId(noteId);
+
+    if (!isValidId(noteId)) {
+      throw createError(400, 'Invalid note id');
+    }
 
     const note = await Note.findById(noteId);
+
     if (!note) {
       throw createError(404, 'Note not found');
     }
@@ -45,10 +45,13 @@ export const createNote = async (req, res, next) => {
 export const updateNote = async (req, res, next) => {
   try {
     const { noteId } = req.params;
-    ensureValidId(noteId);
+
+    if (!isValidId(noteId)) {
+      throw createError(400, 'Invalid note id');
+    }
 
     const updatedNote = await Note.findByIdAndUpdate(noteId, req.body, {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     });
 
@@ -65,9 +68,13 @@ export const updateNote = async (req, res, next) => {
 export const deleteNote = async (req, res, next) => {
   try {
     const { noteId } = req.params;
-    ensureValidId(noteId);
+
+    if (!isValidId(noteId)) {
+      throw createError(400, 'Invalid note id');
+    }
 
     const deletedNote = await Note.findByIdAndDelete(noteId);
+
     if (!deletedNote) {
       throw createError(404, 'Note not found');
     }
