@@ -10,10 +10,22 @@ const noteSchema = new Schema(
     content: {
       type: String,
       default: '',
+      trim: true,
     },
     tag: {
       type: String,
-      enum: ['Todo', 'In progress', 'Done', 'Work', 'Personal'],
+      enum: [
+        'Work',
+        'Personal',
+        'Meeting',
+        'Shopping',
+        'Ideas',
+        'Travel',
+        'Finance',
+        'Health',
+        'Important',
+        'Todo',
+      ],
       default: 'Todo',
     },
   },
